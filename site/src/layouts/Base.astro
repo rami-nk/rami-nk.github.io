@@ -1,4 +1,5 @@
 ---
+import LifeFormations from '../components/LifeFormations.astro';
 import KeyNav from '../components/KeyNav.astro';
 import CodeCopy from '../components/CodeCopy.astro';
 import '../styles/theme.css';
@@ -29,6 +30,7 @@ const links = [
     <title>{title}</title>
   </head>
   <body>
+    <LifeFormations />
         <header class="tmux-bar">
       <a class="tmux-name" href="/">rami-nk</a>
       <span class="tmux-mode" id="mode" aria-live="polite">NORMAL</span>

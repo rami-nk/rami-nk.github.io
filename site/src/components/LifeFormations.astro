@@ -1,0 +1,185 @@
+<canvas id="life-fixed" aria-hidden="true"></canvas>
+
+<script>
+  const canvas = document.getElementById('life-fixed') as HTMLCanvasElement | null;
+
+  if (canvas) {
+    const ctx = canvas.getContext('2d')!;
+    const CELL = 22;
+    const TICK_MS = 700;
+    const RESET_EVERY = 120;
+    const CONTENT_WIDTH = 62 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const GUTTER_PAD = 24;
+    const css = getComputedStyle(document.documentElement);
+    const ALIVE = css.getPropertyValue('--life-alive').trim();
+    const BG = css.getPropertyValue('--bg').trim();
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Classic patterns as [x, y] offsets from their top-left cell.
+    const GUN = [[0, 4], [0, 5], [1, 4], [1, 5], [10, 4], [10, 5], [10, 6], [11, 3], [11, 7], [12, 2], [12, 8], [13, 2], [13, 8], [14, 5], [15, 3], [15, 7], [16, 4], [16, 5], [16, 6], [17, 5], [20, 2], [20, 3], [20, 4], [21, 2], [21, 3], [21, 4], [22, 1], [22, 5], [24, 0], [24, 1], [24, 5], [24, 6], [34, 2], [34, 3], [35, 2], [35, 3]];
+    const PULSAR = [
+      ...[0, 5, 7, 12].flatMap((y) => [2, 3, 4, 8, 9, 10].map((x) => [x, y])),
+      ...[2, 3, 4, 8, 9, 10].flatMap((y) => [0, 5, 7, 12].map((x) => [x, y])),
+    ];
+    const FORMS: Record<string, number[][]> = {
+      gun: GUN.map(([x, y]) => [y, x]), // turned sideways to fit a gutter
+      pulsar: PULSAR,
+      glider: [[1, 0], [2, 1], [0, 2], [1, 2], [2, 2]],
+      lwss: [[1, 0], [4, 0], [0, 1], [0, 2], [4, 2], [0, 3], [1, 3], [2, 3], [3, 3]],
+      toad: [[1, 0], [2, 0], [3, 0], [0, 1], [1, 1], [2, 1]],
+      beacon: [[0, 0], [1, 0], [0, 1], [3, 2], [2, 3], [3, 3]],
+    };
+
+    let cols = 0;
+    let rows = 0;
+    let grid: Uint8Array = new Uint8Array(0);
+    let next: Uint8Array = new Uint8Array(0);
+    let blocked: Uint8Array = new Uint8Array(0);
+    let rightStart = 0;
+    let leftCols = 0;
+    let generation = 0;
+
+    const computeBlocked = () => {
+      const left = (window.innerWidth - CONTENT_WIDTH) / 2 - GUTTER_PAD;
+      const right = (window.innerWidth + CONTENT_WIDTH) / 2 + GUTTER_PAD;
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const px = x * CELL + CELL / 2;
+          blocked[y * cols + x] = px > left && px < right ? 1 : 0;
+        }
+      }
+      rightStart = Math.min(cols, Math.ceil(right / CELL));
+      leftCols = Math.max(0, Math.min(cols, Math.floor(left / CELL)));
+    };
+
+    const fits = (pattern: number[][], ox: number, oy: number) =>
+      pattern.every(([dx, dy]) => {
+        const x = ox + dx;
+        const y = oy + dy;
+        return x >= 0 && y >= 0 && x < cols && y < rows && !blocked[y * cols + x];
+      });
+
+    const placeIn = (name: string, from: number, to: number, fy: number) => {
+      const pattern = FORMS[name];
+      const w = Math.max(...pattern.map((p) => p[0])) + 1;
+      const h = Math.max(...pattern.map((p) => p[1])) + 1;
+      const ox = from + Math.floor((to - from - w) / 2);
+      const oy = Math.floor(rows * fy - h / 2);
+      if (!fits(pattern, ox, oy)) return;
+      for (const [dx, dy] of pattern) grid[(oy + dy) * cols + (ox + dx)] = 1;
+    };
+
+    const placeAll = () => {
+      grid.fill(0);
+      placeIn('gun', 0, leftCols, 0.5);
+      placeIn('pulsar', 0, leftCols, 0.15);
+      placeIn('glider', 0, leftCols, 0.85);
+      placeIn('lwss', rightStart, cols, 0.25);
+      placeIn('beacon', rightStart, cols, 0.55);
+      placeIn('toad', rightStart, cols, 0.8);
+    };
+
+    const step = () => {
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          let n = 0;
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              if (dx === 0 && dy === 0) continue;
+              const xx = (x + dx + cols) % cols;
+              const yy = (y + dy + rows) % rows;
+              n += grid[yy * cols + xx];
+            }
+          }
+          const i = y * cols + x;
+          const alive = grid[i];
+          next[i] = alive ? (n === 2 || n === 3 ? 1 : 0) : n === 3 ? 1 : 0;
+          if (blocked[i]) next[i] = 0;
+        }
+      }
+      [grid, next] = [next, grid];
+      generation++;
+
+      if (generation % RESET_EVERY === 0) placeAll();
+    };
+
+    const draw = () => {
+      ctx.fillStyle = BG;
+      ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+
+      ctx.fillStyle = ALIVE;
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          if (grid[y * cols + x]) ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+        }
+      }
+    };
+
+    const resize = () => {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      canvas.style.width = `${window.innerWidth}px`;
+      canvas.style.height = `${window.innerHeight}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      cols = Math.ceil(window.innerWidth / CELL);
+      rows = Math.ceil(window.innerHeight / CELL);
+      grid = new Uint8Array(cols * rows);
+      next = new Uint8Array(cols * rows);
+      blocked = new Uint8Array(cols * rows);
+      computeBlocked();
+      placeAll();
+      draw();
+    };
+
+    const seed = (clientX: number, clientY: number) => {
+      const cx = Math.floor(clientX / CELL);
+      const cy = Math.floor(clientY / CELL);
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const x = (cx + dx + cols) % cols;
+          const y = (cy + dy + rows) % rows;
+          if (!blocked[y * cols + x]) grid[y * cols + x] = 1;
+        }
+      }
+      draw();
+    };
+    window.addEventListener('pointerdown', (e) => seed(e.clientX, e.clientY));
+
+    let timer: number | undefined;
+    const start = () => {
+      if (reduceMotion || timer !== undefined) return;
+      timer = window.setInterval(() => {
+        step();
+        draw();
+      }, TICK_MS);
+    };
+    const stop = () => {
+      if (timer !== undefined) window.clearInterval(timer);
+      timer = undefined;
+    };
+
+    document.addEventListener('visibilitychange', () => {
+      document.hidden ? stop() : start();
+    });
+    window.addEventListener('resize', () => {
+      stop();
+      resize();
+      start();
+    });
+
+    resize();
+    start();
+  }
+</script>
+
+<style>
+  #life-fixed {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.3;
+  }
+</style>
