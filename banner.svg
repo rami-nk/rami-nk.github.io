@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 220" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  <rect width="800" height="220" rx="12" fill="#0a0d14"/>
+  <g fill="#9dffc9">
+    <rect x="52" y="44" width="16" height="16"/>
+    <rect x="68" y="60" width="16" height="16"/>
+    <rect x="36" y="76" width="16" height="16"/>
+    <rect x="52" y="76" width="16" height="16"/>
+    <rect x="68" y="76" width="16" height="16"/>
+  </g>
+  <text x="120" y="92" font-size="44" font-weight="700" fill="#e3e9f0">
+    <tspan fill="#9dffc9">$ </tspan>rami-nk
+  </text>
+  <text x="120" y="134" font-size="20" fill="#6b7689">&gt; $notes, $code and $fun.</text>
+</svg>
