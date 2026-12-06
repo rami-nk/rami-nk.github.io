@@ -1,0 +1,130 @@
+<canvas id="life" aria-hidden="true"></canvas>
+
+<script>
+  const canvas = document.getElementById('life') as HTMLCanvasElement | null;
+
+  if (canvas) {
+    const ctx = canvas.getContext('2d')!;
+    const CELL = 14;
+    const GAP = 2;
+    const TICK_MS = 700;
+    const ALIVE = '#9dffc9';
+    const GRID = '#131a25';
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let cols = 0;
+    let rows = 0;
+    let grid: Uint8Array = new Uint8Array(0);
+    let next: Uint8Array = new Uint8Array(0);
+    let generation = 0;
+
+    const randomize = (density = 0.18) => {
+      for (let i = 0; i < grid.length; i++) grid[i] = Math.random() < density ? 1 : 0;
+    };
+
+    const resize = () => {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      canvas.style.width = `${window.innerWidth}px`;
+      canvas.style.height = `${window.innerHeight}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      cols = Math.ceil(window.innerWidth / CELL);
+      rows = Math.ceil(window.innerHeight / CELL);
+      grid = new Uint8Array(cols * rows);
+      next = new Uint8Array(cols * rows);
+      randomize();
+      draw();
+    };
+
+    const step = () => {
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          let n = 0;
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              if (dx === 0 && dy === 0) continue;
+              const xx = (x + dx + cols) % cols;
+              const yy = (y + dy + rows) % rows;
+              n += grid[yy * cols + xx];
+            }
+          }
+          const alive = grid[y * cols + x];
+          next[y * cols + x] = alive ? (n === 2 || n === 3 ? 1 : 0) : n === 3 ? 1 : 0;
+        }
+      }
+      [grid, next] = [next, grid];
+      generation++;
+
+      if (generation % 400 === 0) randomize();
+    };
+
+    const draw = () => {
+      ctx.fillStyle = '#0a0d14';
+      ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+
+      ctx.fillStyle = GRID;
+      for (let x = 0; x < cols; x++) ctx.fillRect(x * CELL, 0, 1, window.innerHeight);
+      for (let y = 0; y < rows; y++) ctx.fillRect(0, y * CELL, window.innerWidth, 1);
+
+      ctx.fillStyle = ALIVE;
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          if (grid[y * cols + x]) {
+            ctx.fillRect(x * CELL + GAP, y * CELL + GAP, CELL - GAP * 2, CELL - GAP * 2);
+          }
+        }
+      }
+    };
+
+    const seed = (clientX: number, clientY: number) => {
+      const cx = Math.floor(clientX / CELL);
+      const cy = Math.floor(clientY / CELL);
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const x = (cx + dx + cols) % cols;
+          const y = (cy + dy + rows) % rows;
+          grid[y * cols + x] = 1;
+        }
+      }
+      draw();
+    };
+    window.addEventListener('pointerdown', (e) => seed(e.clientX, e.clientY));
+
+    let timer: number | undefined;
+    const start = () => {
+      if (reduceMotion || timer !== undefined) return;
+      timer = window.setInterval(() => {
+        step();
+        draw();
+      }, TICK_MS);
+    };
+    const stop = () => {
+      if (timer !== undefined) window.clearInterval(timer);
+      timer = undefined;
+    };
+
+    document.addEventListener('visibilitychange', () => {
+      document.hidden ? stop() : start();
+    });
+    window.addEventListener('resize', () => {
+      stop();
+      resize();
+      start();
+    });
+
+    resize();
+    start();
+  }
+</script>
+
+<style>
+  #life {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.18;
+  }
+</style>

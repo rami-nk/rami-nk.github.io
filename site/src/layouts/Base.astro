@@ -1,0 +1,49 @@
+---
+import LifeBackground from '../components/LifeBackground.astro';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description = 'Notes, code and small things.' } = Astro.props;
+const path = Astro.url.pathname;
+const links = [
+  { href: '/', label: 'log' },
+  { href: '/projects/', label: 'projects' },
+  { href: '/about/', label: 'about' },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="color-scheme" content="dark" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <LifeBackground />
+    <div class="page">
+      <header class="site-header">
+        <a class="home" href="/">rami-nk</a>
+        <nav>
+          {links.map((link) => (
+            <a href={link.href} aria-current={path === link.href ? 'page' : undefined}>
+              {link.label}
+            </a>
+          ))}
+        </nav>
+      </header>
+      <main>
+        <slot />
+      </main>
+      <footer class="site-footer">
+        <span>github.com/rami-nk</span>
+      </footer>
+    </div>
+  </body>
+</html>

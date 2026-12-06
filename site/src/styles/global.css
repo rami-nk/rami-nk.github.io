@@ -1,0 +1,138 @@
+:root {
+  --bg: #0a0d14;
+  --panel: rgba(10, 13, 20, 0.94);
+  --text: #e3e9f0;
+  --muted: #6b7689;
+  --accent: #9dffc9;
+  --line: #1c2431;
+  --font: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.6;
+  min-height: 100%;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover,
+a:focus-visible {
+  text-decoration: underline;
+}
+
+.page {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+  min-height: 100vh;
+}
+
+.site-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 2.5rem;
+}
+
+.site-header .home {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.site-header nav {
+  display: flex;
+  gap: 1.25rem;
+}
+
+.site-header nav a {
+  color: var(--muted);
+}
+
+.site-header nav a[aria-current='page'],
+.site-header nav a:hover {
+  color: var(--accent);
+}
+
+.banner {
+  color: var(--accent);
+  font-size: 0.85rem;
+  line-height: 1.25;
+  margin: 0 0 2rem;
+  padding: 1rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow-x: auto;
+}
+
+.entry {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.entry time {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.entry .tags {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-left: 0.75rem;
+}
+
+.entry h2 {
+  font-size: 1.05rem;
+  margin: 0.25rem 0 0.5rem;
+}
+
+.entry p {
+  margin: 0.5rem 0;
+}
+
+.entry :global(code) {
+  color: var(--accent);
+}
+
+.entry :global(pre) {
+  background: #070a10;
+  padding: 0.75rem;
+  border-radius: 4px;
+  overflow-x: auto;
+}
+
+.page-title {
+  font-size: 1.25rem;
+  margin: 0 0 1.5rem;
+}
+
+.page-title::before {
+  content: '$ ';
+  color: var(--accent);
+}
+
+.site-footer {
+  margin-top: 3rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
