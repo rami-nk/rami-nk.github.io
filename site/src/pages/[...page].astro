@@ -5,7 +5,6 @@ import EntryList from '../components/EntryList.astro';
 import Pagination from '../components/Pagination.astro';
 import { allEntries, countCategories } from '../lib/log';
 
-// The front page: 10 entries per page. Generates /, /2/, /3/, ...
 export async function getStaticPaths({ paginate }) {
   const entries = await allEntries();
   return paginate(entries, { pageSize: 10 });
@@ -21,10 +20,13 @@ const categories = countCategories(all);
     <Sidebar categories={categories} total={all.length} />
   </Fragment>
 
-  <pre class="banner" aria-hidden="true">+------------------------------------+
-|  Rami Nakkar (rami-nk)             |
-|  notes, code, and small things     |
-+------------------------------------+</pre>
+  <pre class="banner" aria-hidden="true">
+▗▄▄▖  ▗▄▖ ▗▖  ▗▖▗▄▄▄▖    ▗▖  ▗▖ ▗▄▖ ▗▖ ▗▖▗▖ ▗▖ ▗▄▖ ▗▄▄▖
+▐▌ ▐▌▐▌ ▐▌▐▛▚▞▜▌  █      ▐▛▚▖▐▌▐▌ ▐▌▐▌▗▞▘▐▌▗▞▘▐▌ ▐▌▐▌ ▐▌
+▐▛▀▚▖▐▛▀▜▌▐▌  ▐▌  █      ▐▌ ▝▜▌▐▛▀▜▌▐▛▚▖ ▐▛▚▖ ▐▛▀▜▌▐▛▀▚▖
+▐▌ ▐▌▐▌ ▐▌▐▌  ▐▌▗▄█▄▖    ▐▌  ▐▌▐▌ ▐▌▐▌ ▐▌▐▌ ▐▌▐▌ ▐▌▐▌ ▐▌
+
+$notes, $code, and $fun</pre>
 
   <EntryList entries={page.data} />
   <Pagination page={page} />

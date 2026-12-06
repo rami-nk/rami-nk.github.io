@@ -1,0 +1,411 @@
+
+<script>
+  const windows = ['/', '/projects/', '/about/'];
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const behavior: ScrollBehavior = reduceMotion ? 'auto' : 'smooth';
+
+  const blockSel = 'main :is(h1, h2, h3, p, li:not(.tag), pre, blockquote, figcaption, .callout-title)';
+
+  const modeEl = document.getElementById('mode');
+  let mode: 'NORMAL' | 'VISUAL' | 'COMMAND' = 'NORMAL';
+  let blocks: HTMLElement[] = [];
+  let cursor = -1;
+  let anchor = -1;
+  let lastG = 0;
+  let cmdForm: HTMLFormElement | null = null;
+  let helpBox: HTMLElement | null = null;
+
+  blocks = Array.from(document.querySelectorAll<HTMLElement>(blockSel)).filter(
+    (el) => !el.querySelector(blockSel),
+  );
+
+  const showMode = (note?: string) => {
+    if (modeEl) modeEl.textContent = note ?? (mode === 'VISUAL' ? 'VISUAL LINE' : mode);
+  };
+
+  const flash = (msg: string) => {
+    showMode(msg);
+    setTimeout(() => showMode(), 1500);
+  };
+
+  const paint = () => {
+    const lo = Math.min(anchor, cursor);
+    const hi = Math.max(anchor, cursor);
+    blocks.forEach((el, i) => {
+      el.classList.toggle('kn-cursor', i === cursor);
+      el.classList.toggle('kn-visual', mode === 'VISUAL' && anchor !== -1 && i >= lo && i <= hi);
+    });
+  };
+
+  const firstVisibleBlock = () => {
+    const i = blocks.findIndex((el) => el.getBoundingClientRect().top >= 0);
+    return i === -1 ? 0 : i;
+  };
+
+  const moveTo = (i: number, fast = false) => {
+    if (blocks.length === 0) return;
+    cursor = Math.max(0, Math.min(blocks.length - 1, i));
+    paint();
+    blocks[cursor].scrollIntoView({ block: 'center', behavior: fast ? 'auto' : behavior });
+  };
+
+  const step = (dir: 1 | -1, fast: boolean) => {
+    if (blocks.length === 0) {
+      window.scrollBy({ top: dir * (fast ? 160 : 80), behavior: fast ? 'auto' : behavior });
+      return;
+    }
+    if (cursor === -1) moveTo(firstVisibleBlock(), fast);
+    else moveTo(cursor + dir, fast);
+  };
+
+  const scrollPage = (dy: number, fast = false) =>
+    window.scrollBy({ top: dy, behavior: fast ? 'auto' : behavior });
+
+  const goWindow = (i: number) => {
+    const target = windows[i];
+    if (target && window.location.pathname !== target) window.location.href = target;
+  };
+
+  const exitVisual = () => {
+    mode = 'NORMAL';
+    anchor = -1;
+    paint();
+    showMode();
+  };
+
+  const yank = () => {
+    const picked =
+      mode === 'VISUAL'
+        ? blocks.slice(Math.min(anchor, cursor), Math.max(anchor, cursor) + 1)
+        : cursor === -1
+          ? []
+          : [blocks[cursor]];
+    const text = picked.map((el) => el.innerText.trim()).filter(Boolean).join('\n\n');
+    const count = picked.length;
+    if (mode === 'VISUAL') exitVisual();
+    if (!text) return flash('nothing to copy');
+    copyText(text).then((ok) =>
+      flash(ok ? `yanked ${count} block${count === 1 ? '' : 's'}` : 'copy failed'),
+    );
+  };
+
+  const copyText = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    }
+  };
+
+  const openLink = () => {
+    if (cursor === -1) return false;
+    const a = blocks[cursor].querySelector<HTMLAnchorElement>('a');
+    if (!a) return false;
+    a.click();
+    return true;
+  };
+
+  const toggleHelp = () => {
+    if (helpBox) {
+      helpBox.remove();
+      helpBox = null;
+      return;
+    }
+    helpBox = document.createElement('div');
+    helpBox.className = 'help';
+    helpBox.setAttribute('role', 'dialog');
+    helpBox.setAttribute('aria-label', 'Keyboard shortcuts');
+    helpBox.innerHTML = `
+      <div class="help-box">
+        <p class="help-title">keys</p>
+        <dl>
+          <dt>j / k</dt><dd>move the block cursor down / up</dd>
+          <dt>gg / G</dt><dd>top / bottom of the page</dd>
+          <dt>V</dt><dd>select lines (then j / k to extend)</dd>
+          <dt>y</dt><dd>copy the cursor block, or the selection</dd>
+          <dt>o or Enter</dt><dd>open the link in the cursor block</dd>
+          <dt>Ctrl-d / Ctrl-u</dt><dd>half page down / up</dd>
+          <dt>h / l</dt><dd>back / forward in history</dd>
+          <dt>0 / 1 / 2</dt><dd>go to log, projects, about</dd>
+          <dt>:log, :projects, :about</dt><dd>command line, also :cat &lt;category&gt;</dd>
+          <dt>?</dt><dd>show or hide this list</dd>
+          <dt>Esc</dt><dd>cancel selection, close this list or the command line</dd>
+        </dl>
+      </div>`;
+    document.body.appendChild(helpBox);
+  };
+
+  const closeCommand = () => {
+    cmdForm?.remove();
+    cmdForm = null;
+    mode = 'NORMAL';
+    showMode();
+  };
+
+  const runCommand = (raw: string) => {
+    const cmd = raw.trim();
+    if (cmd === '') return;
+    if (cmd === 'q' || cmd === 'log' || cmd === 'e log') return goWindow(0);
+    if (cmd === 'projects') return goWindow(1);
+    if (cmd === 'about') return goWindow(2);
+    if (cmd === 'help') return toggleHelp();
+    const cat = cmd.match(/^(?:cat|category)\s+(.+)$/);
+    if (cat) {
+      window.location.href = `/category/${cat[1].trim()}/`;
+      return;
+    }
+    flash(`unknown: ${cmd}`);
+  };
+
+  const openCommand = () => {
+    if (cmdForm) return;
+    cmdForm = document.createElement('form');
+    cmdForm.className = 'cmdline';
+    cmdForm.innerHTML =
+      '<span aria-hidden="true">:</span><input aria-label="Command" autocomplete="off" spellcheck="false">';
+    document.body.appendChild(cmdForm);
+    mode = 'COMMAND';
+    showMode();
+    const input = cmdForm.querySelector('input')!;
+    input.focus();
+    cmdForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const value = input.value;
+      closeCommand();
+      runCommand(value);
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeCommand();
+      }
+    });
+  };
+
+  window.addEventListener('keydown', (e) => {
+    const target = e.target as HTMLElement;
+    if (target.closest?.('input, textarea, [contenteditable]')) return;
+    if (e.metaKey || e.altKey) return;
+
+    if (e.key === 'Escape') {
+      if (helpBox) toggleHelp();
+      else if (mode === 'VISUAL') exitVisual();
+      return;
+    }
+
+    if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return;
+
+    if (e.ctrlKey) {
+      if (e.key === 'd') {
+        e.preventDefault();
+        scrollPage(window.innerHeight / 2, e.repeat);
+      } else if (e.key === 'u') {
+        e.preventDefault();
+        scrollPage(-window.innerHeight / 2, e.repeat);
+      }
+      return;
+    }
+
+    if (mode === 'COMMAND') return;
+
+    if (e.key === '0' || e.key === '1' || e.key === '2') {
+      e.preventDefault();
+      goWindow(Number(e.key));
+      return;
+    }
+
+    switch (e.key) {
+      case 'j':
+        e.preventDefault();
+        step(1, e.repeat);
+        break;
+      case 'k':
+        e.preventDefault();
+        step(-1, e.repeat);
+        break;
+      case 'g': {
+        e.preventDefault();
+        const now = Date.now();
+        if (now - lastG < 600) {
+          lastG = 0;
+          window.scrollTo({ top: 0, behavior });
+          moveTo(0);
+        } else {
+          lastG = now;
+        }
+        break;
+      }
+      case 'G':
+        e.preventDefault();
+        window.scrollTo({ top: document.documentElement.scrollHeight, behavior });
+        moveTo(blocks.length - 1);
+        break;
+      case 'V':
+        e.preventDefault();
+        if (mode === 'VISUAL') {
+          exitVisual();
+        } else {
+          if (cursor === -1) cursor = firstVisibleBlock();
+          mode = 'VISUAL';
+          anchor = cursor;
+          paint();
+          showMode();
+        }
+        break;
+      case 'y':
+        e.preventDefault();
+        yank();
+        break;
+      case 'o':
+      case 'Enter':
+        if (openLink()) e.preventDefault();
+        break;
+      case 'h':
+        e.preventDefault();
+        history.back();
+        break;
+      case 'l':
+        e.preventDefault();
+        history.forward();
+        break;
+      case ':':
+        e.preventDefault();
+        openCommand();
+        break;
+      case '?':
+        e.preventDefault();
+        toggleHelp();
+        break;
+    }
+  });
+</script>
+
+<style is:global>
+    .tmux-bar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+
+  .tmux-mode {
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+
+    main .entry-title a::after {
+    content: none;
+    animation: none;
+  }
+
+  main section .entry:hover .entry-title a::after {
+    content: '▌';
+    color: var(--accent);
+    margin-left: 0.15rem;
+    animation: blink 1.1s steps(1) infinite;
+  }
+
+    main .entry-title.kn-cursor a::after,
+  main .entry-title.kn-visual a::after {
+    content: '▌';
+    color: var(--accent);
+    margin-left: 0.15rem;
+    animation: blink 1.1s steps(1) infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    main section .entry:hover .entry-title a::after,
+    main .entry-title.kn-cursor a::after,
+    main .entry-title.kn-visual a::after {
+      animation: none;
+    }
+  }
+
+    .kn-cursor {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    box-shadow: -0.75rem 0 0 var(--accent);
+  }
+
+    .kn-visual {
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+  }
+
+  .kn-visual.kn-cursor {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+
+  .cmdline {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    gap: 0.25rem;
+    align-items: center;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    padding: 0.4rem 1rem;
+    border-top: 1px solid var(--line);
+    z-index: 10;
+  }
+
+  .cmdline input {
+    flex: 1;
+    background: transparent;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    outline: none;
+  }
+
+  .help {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    z-index: 20;
+    padding: 1rem;
+  }
+
+  .help-box {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 1rem 1.25rem;
+    font-size: 0.9rem;
+    max-width: 36rem;
+    width: 100%;
+  }
+
+  .help-title {
+    color: var(--accent);
+    margin: 0 0 0.75rem;
+  }
+
+  .help dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.35rem 1rem;
+    margin: 0;
+  }
+
+  .help dt {
+    color: var(--accent);
+  }
+
+  .help dd {
+    margin: 0;
+    color: var(--text);
+  }
+</style>

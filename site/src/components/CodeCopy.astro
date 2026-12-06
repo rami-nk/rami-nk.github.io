@@ -1,0 +1,67 @@
+<script>
+  const copyText = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    }
+  };
+
+  document.querySelectorAll<HTMLPreElement>('main pre:not(.banner)').forEach((pre) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'code-wrap';
+    pre.parentNode?.insertBefore(wrap, pre);
+    wrap.appendChild(pre);
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'code-copy';
+    button.textContent = 'copy';
+    button.setAttribute('aria-label', 'Copy code block');
+    button.addEventListener('click', async () => {
+      const ok = await copyText(pre.innerText.replace(/\n$/, ''));
+      button.textContent = ok ? 'copied' : 'failed';
+      setTimeout(() => (button.textContent = 'copy'), 1500);
+    });
+    wrap.appendChild(button);
+  });
+</script>
+
+<style is:global>
+  .code-wrap {
+    position: relative;
+  }
+
+  .code-wrap pre {
+    padding-right: 4.5rem;
+  }
+
+  .code-copy {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    font: inherit;
+    font-size: 0.75rem;
+    color: var(--muted);
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 0.15rem 0.5rem;
+    cursor: pointer;
+  }
+
+  .code-copy:hover,
+  .code-copy:focus-visible {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+</style>

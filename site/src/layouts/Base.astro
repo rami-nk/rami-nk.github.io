@@ -1,5 +1,6 @@
 ---
-import LifeBackground from '../components/LifeBackground.astro';
+import KeyNav from '../components/KeyNav.astro';
+import CodeCopy from '../components/CodeCopy.astro';
 import '../styles/theme.css';
 import '../styles/global.css';
 
@@ -28,18 +29,18 @@ const links = [
     <title>{title}</title>
   </head>
   <body>
-    <LifeBackground />
+        <header class="tmux-bar">
+      <a class="tmux-name" href="/">rami-nk</a>
+      <span class="tmux-mode" id="mode" aria-live="polite">NORMAL</span>
+      <nav>
+        {links.map((link, i) => (
+          <a href={link.href} aria-current={path === link.href ? 'page' : undefined}>
+            {i}:{link.label}
+          </a>
+        ))}
+      </nav>
+    </header>
     <div class="page">
-      <header class="site-header">
-        <a class="home" href="/">rami-nk</a>
-        <nav>
-          {links.map((link) => (
-            <a href={link.href} aria-current={path === link.href ? 'page' : undefined}>
-              {link.label}
-            </a>
-          ))}
-        </nav>
-      </header>
       <div class:list={['layout', { 'with-sidebar': hasSidebar }]}>
         {hasSidebar && (
           <aside class="sidebar">
@@ -54,5 +55,7 @@ const links = [
         <span>github.com/rami-nk</span>
       </footer>
     </div>
+    <KeyNav />
+    <CodeCopy />
   </body>
 </html>
