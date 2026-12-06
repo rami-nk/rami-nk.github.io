@@ -1,0 +1,18 @@
+:root {
+  --bg: #0a0d14;
+  --panel: rgba(10, 13, 20, 0.94);
+  --text: #e3e9f0;
+  --muted: #6b7689;
+  --accent: #9dffc9;
+  --line: #1c2431;
+  --code-bg: #070a10;
+
+  --note: #7aa2ff;
+  --tip: #9dffc9;
+  --warning: #ffb86b;
+
+  --life-alive: #9dffc9;
+  --life-grid: #131a25;
+
+  --font: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+}

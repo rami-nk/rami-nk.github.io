@@ -1,0 +1,90 @@
+---
+title: "Sample: everything the log can do"
+date: 2026-12-06
+category: sample
+summary: A test entry with every kind of content. Delete when done.
+tags: ["sample", "layout-test"]
+---
+
+import { Image } from 'astro:assets';
+import pattern from '../../assets/sample-pattern.svg';
+import Callout from '../../components/Callout.astro';
+
+This entry is a **sample** showing what the log can do. Delete it when you have seen enough.
+
+## Text and emphasis
+
+Plain text, *italic*, **bold**, ~~strikethrough~~, `inline code`, and a [link](https://adventofcode.com).
+
+> A blockquote for a short quote or a remark from somewhere else.
+
+## Callouts
+
+<Callout>Default note: useful context for a reader.</Callout>
+
+<Callout type="tip" title="Tip">Callouts are a component, so you can add your own types later.</Callout>
+
+<Callout type="warning" title="Careful">Use these sparingly, or they lose their meaning.</Callout>
+
+## Images
+
+<figure>
+  <Image src={pattern} alt="A dark grid with a glider and a blinker, drawn as mint squares" width={640} height={320} />
+  <figcaption>Images are optimized by Astro and can have a caption.</figcaption>
+</figure>
+
+## Code
+
+```java
+record Point(int x, int y) {
+    Point move(int dx, int dy) {
+        return new Point(x + dx, y + dy);
+    }
+}
+
+var start = new Point(0, 0);
+System.out.println(start.move(3, -1));
+```
+
+## Tables
+
+| Feature        | Works? | Notes                          |
+|----------------|--------|--------------------------------|
+| Markdown       | yes    | Built in                       |
+| Callouts       | yes    | Component in `components/`     |
+| Images         | yes    | Optimized from `src/assets/`   |
+| Embedded video | yes    | Use an `iframe`, see below     |
+
+## Embedded video
+
+Any video that allows embedding works. Example markup (not active in this sample):
+
+```html
+<iframe src="https://www.youtube-nocookie.com/embed/VIDEO_ID" title="Video title" allowfullscreen></iframe>
+```
+
+## ASCII art
+
+```text
+   .-"""-.
+  /       \
+ |  rami  |
+  \  -nk /
+   '-...-'
+```
+
+## Lists
+
+- Unordered items
+- Nested:
+  - like this
+- Task list:
+  - [x] set up the site
+  - [ ] write the first real note
+
+1. Ordered steps
+2. Work top to bottom
+
+---
+
+That covers the basics. Everything above is plain Markdown or a small component, so adding new kinds of content is always possible.

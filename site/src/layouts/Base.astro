@@ -1,5 +1,6 @@
 ---
 import LifeBackground from '../components/LifeBackground.astro';
+import '../styles/theme.css';
 import '../styles/global.css';
 
 interface Props {
@@ -8,6 +9,7 @@ interface Props {
 }
 
 const { title, description = 'Notes, code and small things.' } = Astro.props;
+const hasSidebar = Astro.slots.has('sidebar');
 const path = Astro.url.pathname;
 const links = [
   { href: '/', label: 'log' },
@@ -38,9 +40,16 @@ const links = [
           ))}
         </nav>
       </header>
-      <main>
-        <slot />
-      </main>
+      <div class:list={['layout', { 'with-sidebar': hasSidebar }]}>
+        {hasSidebar && (
+          <aside class="sidebar">
+            <slot name="sidebar" />
+          </aside>
+        )}
+        <main>
+          <slot />
+        </main>
+      </div>
       <footer class="site-footer">
         <span>github.com/rami-nk</span>
       </footer>

@@ -1,0 +1,42 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Sidebar from '../../components/Sidebar.astro';
+import TagList from '../../components/TagList.astro';
+import CopyLink from '../../components/CopyLink.astro';
+import { allEntries, countCategories, dateFormat } from '../../lib/log';
+
+export async function getStaticPaths() {
+  const entries = await allEntries();
+  return entries.map((entry) => ({ params: { id: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const entries = await allEntries();
+const categories = countCategories(entries);
+---
+
+<Base title={`${entry.data.title} · rami-nk`} description={entry.data.summary}>
+  <Fragment slot="sidebar">
+    <Sidebar categories={categories} total={entries.length} active={entry.data.category} />
+  </Fragment>
+
+  <p class="back"><a href="/">← all entries</a></p>
+
+  <article class="entry post">
+    <header class="post-header">
+      <time datetime={entry.data.date.toISOString()}>{dateFormat.format(entry.data.date)}</time>
+      <span class="post-category">
+        in <a href={`/category/${entry.data.category}/`}>{entry.data.category}</a>
+      </span>
+      <h1 class="entry-title">{entry.data.title}</h1>
+      <div class="post-meta">
+        <TagList tags={entry.data.tags} />
+        <CopyLink />
+      </div>
+    </header>
+
+    <Content />
+  </article>
+</Base>

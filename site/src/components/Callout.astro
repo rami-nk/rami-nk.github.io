@@ -1,0 +1,14 @@
+---
+interface Props {
+  type?: 'note' | 'tip' | 'warning';
+  title?: string;
+}
+
+const { type = 'note', title } = Astro.props;
+const label = title ?? type.charAt(0).toUpperCase() + type.slice(1);
+---
+
+<aside class:list={['callout', type]}>
+  <div class="callout-title">{label}</div>
+  <slot />
+</aside>

@@ -1,0 +1,27 @@
+---
+import Base from '../../layouts/Base.astro';
+import Sidebar from '../../components/Sidebar.astro';
+import EntryList from '../../components/EntryList.astro';
+import { allEntries, countCategories } from '../../lib/log';
+
+export async function getStaticPaths() {
+  const entries = await allEntries();
+  return countCategories(entries).map((c) => ({
+    params: { category: c.name },
+    props: { name: c.name, entries: entries.filter((e) => e.data.category === c.name) },
+  }));
+}
+
+const { name, entries } = Astro.props;
+const all = await allEntries();
+const categories = countCategories(all);
+---
+
+<Base title={`${name} · rami-nk`}>
+  <Fragment slot="sidebar">
+    <Sidebar categories={categories} total={all.length} active={name} />
+  </Fragment>
+
+  <h1 class="page-title">{name}</h1>
+  <EntryList entries={entries} />
+</Base>

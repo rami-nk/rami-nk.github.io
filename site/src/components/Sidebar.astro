@@ -1,0 +1,32 @@
+---
+interface Props {
+  categories: { name: string; count: number }[];
+  active?: string;
+  total: number;
+}
+
+const { categories, active, total } = Astro.props;
+---
+
+<nav class="categories" aria-label="Categories">
+  <h2 class="sidebar-title">categories</h2>
+  <ul>
+    <li>
+      <a href="/" aria-current={active === undefined ? 'page' : undefined}>
+        all <span class="count">{total}</span>
+      </a>
+    </li>
+    {
+      categories.map((c) => (
+        <li>
+          <a
+            href={`/category/${c.name}/`}
+            aria-current={active === c.name ? 'page' : undefined}
+          >
+            {c.name} <span class="count">{c.count}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>

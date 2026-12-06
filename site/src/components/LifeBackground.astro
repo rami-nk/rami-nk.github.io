@@ -8,8 +8,10 @@
     const CELL = 14;
     const GAP = 2;
     const TICK_MS = 700;
-    const ALIVE = '#9dffc9';
-    const GRID = '#131a25';
+    const css = getComputedStyle(document.documentElement);
+    const ALIVE = css.getPropertyValue('--life-alive').trim();
+    const GRID = css.getPropertyValue('--life-grid').trim();
+    const BG = css.getPropertyValue('--bg').trim();
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let cols = 0;
@@ -61,7 +63,7 @@
     };
 
     const draw = () => {
-      ctx.fillStyle = '#0a0d14';
+      ctx.fillStyle = BG;
       ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
 
       ctx.fillStyle = GRID;
@@ -125,6 +127,8 @@
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    opacity: 0.18;
+    opacity: 0.3;
+    -webkit-mask-image: radial-gradient(ellipse 70% 80% at 50% 50%, transparent 45%, #000 100%);
+    mask-image: radial-gradient(ellipse 70% 80% at 50% 50%, transparent 45%, #000 100%);
   }
 </style>
