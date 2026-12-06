@@ -1,26 +1,41 @@
 
 <script>
+  import { navigate } from 'astro:transitions/client';
+
+  type Mode = 'NORMAL' | 'VISUAL' | 'COMMAND';
+  interface KeyState {
+    mode: Mode;
+    blocks: HTMLElement[];
+    cursor: number;
+    anchor: number;
+    lastG: number;
+    cmdForm: HTMLFormElement | null;
+    helpBox: HTMLElement | null;
+  }
+
+  const w = window as Window & { __keyNav?: KeyState; __keyNavBound?: boolean };
+  const S: KeyState = (w.__keyNav ??= {
+    mode: 'NORMAL',
+    blocks: [],
+    cursor: -1,
+    anchor: -1,
+    lastG: 0,
+    cmdForm: null,
+    helpBox: null,
+  });
+
   const windows = ['/', '/projects/', '/about/'];
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const behavior: ScrollBehavior = reduceMotion ? 'auto' : 'smooth';
 
-  const blockSel = 'main :is(h1, h2, h3, p, li:not(.tag), pre, blockquote, figcaption, .callout-title)';
+  const blockSel = 'main :is(h1, h2, h3, p, li:not(.tag), pre, blockquote, figcaption, .callout-title, .callout-body)';
 
-  const modeEl = document.getElementById('mode');
-  let mode: 'NORMAL' | 'VISUAL' | 'COMMAND' = 'NORMAL';
-  let blocks: HTMLElement[] = [];
-  let cursor = -1;
-  let anchor = -1;
-  let lastG = 0;
-  let cmdForm: HTMLFormElement | null = null;
-  let helpBox: HTMLElement | null = null;
-
-  blocks = Array.from(document.querySelectorAll<HTMLElement>(blockSel)).filter(
-    (el) => !el.querySelector(blockSel),
-  );
+  const hasOwnText = (el: HTMLElement) =>
+    Array.from(el.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim() !== '');
 
   const showMode = (note?: string) => {
-    if (modeEl) modeEl.textContent = note ?? (mode === 'VISUAL' ? 'VISUAL LINE' : mode);
+    const el = document.getElementById('mode');
+    if (el) el.textContent = note ?? (S.mode === 'VISUAL' ? 'VISUAL LINE' : S.mode);
   };
 
   const flash = (msg: string) => {
@@ -29,64 +44,52 @@
   };
 
   const paint = () => {
-    const lo = Math.min(anchor, cursor);
-    const hi = Math.max(anchor, cursor);
-    blocks.forEach((el, i) => {
-      el.classList.toggle('kn-cursor', i === cursor);
-      el.classList.toggle('kn-visual', mode === 'VISUAL' && anchor !== -1 && i >= lo && i <= hi);
+    const lo = Math.min(S.anchor, S.cursor);
+    const hi = Math.max(S.anchor, S.cursor);
+    S.blocks.forEach((el, i) => {
+      el.classList.toggle('kn-cursor', i === S.cursor);
+      el.classList.toggle('kn-visual', S.mode === 'VISUAL' && S.anchor !== -1 && i >= lo && i <= hi);
     });
   };
 
   const firstVisibleBlock = () => {
-    const i = blocks.findIndex((el) => el.getBoundingClientRect().top >= 0);
+    const i = S.blocks.findIndex((el) => el.getBoundingClientRect().top >= 0);
     return i === -1 ? 0 : i;
   };
 
   const moveTo = (i: number, fast = false) => {
-    if (blocks.length === 0) return;
-    cursor = Math.max(0, Math.min(blocks.length - 1, i));
+    if (S.blocks.length === 0) return;
+    S.cursor = Math.max(0, Math.min(S.blocks.length - 1, i));
     paint();
-    blocks[cursor].scrollIntoView({ block: 'center', behavior: fast ? 'auto' : behavior });
+    S.blocks[S.cursor].scrollIntoView({ block: 'center', behavior: fast ? 'auto' : behavior });
   };
 
   const step = (dir: 1 | -1, fast: boolean) => {
-    if (blocks.length === 0) {
+    if (S.blocks.length === 0) {
       window.scrollBy({ top: dir * (fast ? 160 : 80), behavior: fast ? 'auto' : behavior });
       return;
     }
-    if (cursor === -1) moveTo(firstVisibleBlock(), fast);
-    else moveTo(cursor + dir, fast);
+    if (S.cursor === -1) moveTo(firstVisibleBlock(), fast);
+    else moveTo(S.cursor + dir, fast);
   };
 
   const scrollPage = (dy: number, fast = false) =>
     window.scrollBy({ top: dy, behavior: fast ? 'auto' : behavior });
 
+  const goTo = (target: string) => {
+    if (window.location.pathname !== target) navigate(target);
+  };
+
   const goWindow = (i: number) => {
     const target = windows[i];
-    if (target && window.location.pathname !== target) window.location.href = target;
+    if (target) goTo(target);
   };
 
   const exitVisual = () => {
-    mode = 'NORMAL';
-    anchor = -1;
+    S.mode = 'NORMAL';
+    S.anchor = -1;
     paint();
     showMode();
-  };
-
-  const yank = () => {
-    const picked =
-      mode === 'VISUAL'
-        ? blocks.slice(Math.min(anchor, cursor), Math.max(anchor, cursor) + 1)
-        : cursor === -1
-          ? []
-          : [blocks[cursor]];
-    const text = picked.map((el) => el.innerText.trim()).filter(Boolean).join('\n\n');
-    const count = picked.length;
-    if (mode === 'VISUAL') exitVisual();
-    if (!text) return flash('nothing to copy');
-    copyText(text).then((ok) =>
-      flash(ok ? `yanked ${count} block${count === 1 ? '' : 's'}` : 'copy failed'),
-    );
   };
 
   const copyText = async (text: string) => {
@@ -106,25 +109,41 @@
     }
   };
 
+  const yank = () => {
+    const picked =
+      S.mode === 'VISUAL'
+        ? S.blocks.slice(Math.min(S.anchor, S.cursor), Math.max(S.anchor, S.cursor) + 1)
+        : S.cursor === -1
+          ? []
+          : [S.blocks[S.cursor]];
+    const text = picked.map((el) => el.innerText.trim()).filter(Boolean).join('\n\n');
+    const count = picked.length;
+    if (S.mode === 'VISUAL') exitVisual();
+    if (!text) return flash('nothing to copy');
+    copyText(text).then((ok) =>
+      flash(ok ? `yanked ${count} block${count === 1 ? '' : 's'}` : 'copy failed'),
+    );
+  };
+
   const openLink = () => {
-    if (cursor === -1) return false;
-    const a = blocks[cursor].querySelector<HTMLAnchorElement>('a');
+    if (S.cursor === -1) return false;
+    const a = S.blocks[S.cursor].querySelector<HTMLAnchorElement>('a');
     if (!a) return false;
     a.click();
     return true;
   };
 
   const toggleHelp = () => {
-    if (helpBox) {
-      helpBox.remove();
-      helpBox = null;
+    if (S.helpBox) {
+      S.helpBox.remove();
+      S.helpBox = null;
       return;
     }
-    helpBox = document.createElement('div');
-    helpBox.className = 'help';
-    helpBox.setAttribute('role', 'dialog');
-    helpBox.setAttribute('aria-label', 'Keyboard shortcuts');
-    helpBox.innerHTML = `
+    const box = document.createElement('div');
+    box.className = 'help';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', 'Keyboard shortcuts');
+    box.innerHTML = `
       <div class="help-box">
         <p class="help-title">keys</p>
         <dl>
@@ -141,13 +160,14 @@
           <dt>Esc</dt><dd>cancel selection, close this list or the command line</dd>
         </dl>
       </div>`;
-    document.body.appendChild(helpBox);
+    document.body.appendChild(box);
+    S.helpBox = box;
   };
 
   const closeCommand = () => {
-    cmdForm?.remove();
-    cmdForm = null;
-    mode = 'NORMAL';
+    S.cmdForm?.remove();
+    S.cmdForm = null;
+    S.mode = 'NORMAL';
     showMode();
   };
 
@@ -159,25 +179,23 @@
     if (cmd === 'about') return goWindow(2);
     if (cmd === 'help') return toggleHelp();
     const cat = cmd.match(/^(?:cat|category)\s+(.+)$/);
-    if (cat) {
-      window.location.href = `/category/${cat[1].trim()}/`;
-      return;
-    }
+    if (cat) return goTo(`/category/${cat[1].trim()}/`);
     flash(`unknown: ${cmd}`);
   };
 
   const openCommand = () => {
-    if (cmdForm) return;
-    cmdForm = document.createElement('form');
-    cmdForm.className = 'cmdline';
-    cmdForm.innerHTML =
+    if (S.cmdForm) return;
+    const form = document.createElement('form');
+    form.className = 'cmdline';
+    form.innerHTML =
       '<span aria-hidden="true">:</span><input aria-label="Command" autocomplete="off" spellcheck="false">';
-    document.body.appendChild(cmdForm);
-    mode = 'COMMAND';
+    document.body.appendChild(form);
+    S.cmdForm = form;
+    S.mode = 'COMMAND';
     showMode();
-    const input = cmdForm.querySelector('input')!;
+    const input = form.querySelector('input')!;
     input.focus();
-    cmdForm.addEventListener('submit', (e) => {
+    form.addEventListener('submit', (e) => {
       e.preventDefault();
       const value = input.value;
       closeCommand();
@@ -191,14 +209,14 @@
     });
   };
 
-  window.addEventListener('keydown', (e) => {
+  const onKey = (e: KeyboardEvent) => {
     const target = e.target as HTMLElement;
     if (target.closest?.('input, textarea, [contenteditable]')) return;
     if (e.metaKey || e.altKey) return;
 
     if (e.key === 'Escape') {
-      if (helpBox) toggleHelp();
-      else if (mode === 'VISUAL') exitVisual();
+      if (S.helpBox) toggleHelp();
+      else if (S.mode === 'VISUAL') exitVisual();
       return;
     }
 
@@ -215,7 +233,7 @@
       return;
     }
 
-    if (mode === 'COMMAND') return;
+    if (S.mode === 'COMMAND') return;
 
     if (e.key === '0' || e.key === '1' || e.key === '2') {
       e.preventDefault();
@@ -235,28 +253,28 @@
       case 'g': {
         e.preventDefault();
         const now = Date.now();
-        if (now - lastG < 600) {
-          lastG = 0;
+        if (now - S.lastG < 600) {
+          S.lastG = 0;
           window.scrollTo({ top: 0, behavior });
           moveTo(0);
         } else {
-          lastG = now;
+          S.lastG = now;
         }
         break;
       }
       case 'G':
         e.preventDefault();
         window.scrollTo({ top: document.documentElement.scrollHeight, behavior });
-        moveTo(blocks.length - 1);
+        moveTo(S.blocks.length - 1);
         break;
       case 'V':
         e.preventDefault();
-        if (mode === 'VISUAL') {
+        if (S.mode === 'VISUAL') {
           exitVisual();
         } else {
-          if (cursor === -1) cursor = firstVisibleBlock();
-          mode = 'VISUAL';
-          anchor = cursor;
+          if (S.cursor === -1) S.cursor = firstVisibleBlock();
+          S.mode = 'VISUAL';
+          S.anchor = S.cursor;
           paint();
           showMode();
         }
@@ -286,7 +304,26 @@
         toggleHelp();
         break;
     }
-  });
+  };
+
+  const resetState = () => {
+    S.blocks = Array.from(document.querySelectorAll<HTMLElement>(blockSel)).filter(
+      (el) => !el.querySelector(blockSel) || hasOwnText(el),
+    );
+    S.cursor = -1;
+    S.anchor = -1;
+    S.mode = 'NORMAL';
+    S.cmdForm = null;
+    S.helpBox = null;
+    showMode();
+  };
+
+  if (!w.__keyNavBound) {
+    w.__keyNavBound = true;
+    window.addEventListener('keydown', onKey);
+    document.addEventListener('astro:page-load', resetState);
+  }
+  resetState();
 </script>
 
 <style is:global>
@@ -340,6 +377,11 @@
 
   .kn-visual.kn-cursor {
     background: color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+
+  /* List items put their bullet outside the box, so the bar goes inside instead. */
+  main li.kn-cursor {
+    box-shadow: inset 0.2rem 0 0 var(--accent);
   }
 
   .cmdline {

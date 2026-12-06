@@ -1,4 +1,5 @@
 ---
+import { ClientRouter } from 'astro:transitions';
 import LifeFormations from '../components/LifeFormations.astro';
 import KeyNav from '../components/KeyNav.astro';
 import CodeCopy from '../components/CodeCopy.astro';
@@ -28,6 +29,7 @@ const links = [
     <meta name="description" content={description} />
     <meta name="color-scheme" content="dark" />
     <title>{title}</title>
+    <ClientRouter />
   </head>
   <body>
     <LifeFormations />

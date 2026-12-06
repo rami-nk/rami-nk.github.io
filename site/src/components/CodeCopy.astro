@@ -16,24 +16,35 @@
     }
   };
 
-  document.querySelectorAll<HTMLPreElement>('main pre:not(.banner)').forEach((pre) => {
-    const wrap = document.createElement('div');
-    wrap.className = 'code-wrap';
-    pre.parentNode?.insertBefore(wrap, pre);
-    wrap.appendChild(pre);
+  const initCopy = () => {
+    document.querySelectorAll<HTMLPreElement>('main pre:not(.banner)').forEach((pre) => {
+      if (pre.parentElement?.classList.contains('code-wrap')) return;
 
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'code-copy';
-    button.textContent = 'copy';
-    button.setAttribute('aria-label', 'Copy code block');
-    button.addEventListener('click', async () => {
-      const ok = await copyText(pre.innerText.replace(/\n$/, ''));
-      button.textContent = ok ? 'copied' : 'failed';
-      setTimeout(() => (button.textContent = 'copy'), 1500);
+      const wrap = document.createElement('div');
+      wrap.className = 'code-wrap';
+      pre.parentNode?.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'code-copy';
+      button.textContent = 'copy';
+      button.setAttribute('aria-label', 'Copy code block');
+      button.addEventListener('click', async () => {
+        const ok = await copyText(pre.innerText.replace(/\n$/, ''));
+        button.textContent = ok ? 'copied' : 'failed';
+        setTimeout(() => (button.textContent = 'copy'), 1500);
+      });
+      wrap.appendChild(button);
     });
-    wrap.appendChild(button);
-  });
+  };
+
+  const w = window as Window & { __codeCopyBound?: boolean };
+  if (!w.__codeCopyBound) {
+    w.__codeCopyBound = true;
+    document.addEventListener('astro:page-load', initCopy);
+  }
+  initCopy();
 </script>
 
 <style is:global>

@@ -1,10 +1,14 @@
 <canvas id="life-fixed" aria-hidden="true"></canvas>
 
 <script>
-  const canvas = document.getElementById('life-fixed') as HTMLCanvasElement | null;
+  const W = window as Window & { __lifeAttach?: (c: HTMLCanvasElement) => void };
+  const found = document.getElementById('life-fixed') as HTMLCanvasElement | null;
 
-  if (canvas) {
-    const ctx = canvas.getContext('2d')!;
+  if (found && W.__lifeAttach) {
+    W.__lifeAttach(found);
+  } else if (found) {
+    let canvas: HTMLCanvasElement = found;
+    let ctx = canvas.getContext('2d')!;
     const CELL = 22;
     const TICK_MS = 700;
     const RESET_EVERY = 120;
@@ -21,8 +25,11 @@
       ...[0, 5, 7, 12].flatMap((y) => [2, 3, 4, 8, 9, 10].map((x) => [x, y])),
       ...[2, 3, 4, 8, 9, 10].flatMap((y) => [0, 5, 7, 12].map((x) => [x, y])),
     ];
+    const PENTA = [[2, 0], [7, 0], [0, 1], [1, 1], [3, 1], [4, 1], [5, 1], [6, 1], [8, 1], [9, 1], [2, 2], [7, 2]];
     const FORMS: Record<string, number[][]> = {
-      gun: GUN.map(([x, y]) => [y, x]), // turned sideways to fit a gutter
+      gun: GUN.map(([x, y]) => [y, x]), // turned sideways to fit a gutter, fires right
+      gunMirror: GUN.map(([x, y]) => [8 - y, x]), // same gun, mirrored, fires left
+      pentadecathlon: PENTA,
       pulsar: PULSAR,
       glider: [[1, 0], [2, 1], [0, 2], [1, 2], [2, 2]],
       lwss: [[1, 0], [4, 0], [0, 1], [0, 2], [4, 2], [0, 3], [1, 3], [2, 3], [3, 3]],
@@ -72,11 +79,11 @@
     const placeAll = () => {
       grid.fill(0);
       placeIn('gun', 0, leftCols, 0.5);
-      placeIn('pulsar', 0, leftCols, 0.15);
-      placeIn('glider', 0, leftCols, 0.85);
-      placeIn('lwss', rightStart, cols, 0.25);
-      placeIn('beacon', rightStart, cols, 0.55);
-      placeIn('toad', rightStart, cols, 0.8);
+      placeIn('pulsar', 0, leftCols, 0.14);
+      placeIn('pentadecathlon', 0, leftCols, 0.86);
+      placeIn('gunMirror', rightStart, cols, 0.5);
+      placeIn('lwss', rightStart, cols, 0.2);
+      placeIn('beacon', rightStart, cols, 0.8);
     };
 
     const step = () => {
@@ -123,13 +130,18 @@
       canvas.style.height = `${window.innerHeight}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      cols = Math.ceil(window.innerWidth / CELL);
-      rows = Math.ceil(window.innerHeight / CELL);
-      grid = new Uint8Array(cols * rows);
-      next = new Uint8Array(cols * rows);
-      blocked = new Uint8Array(cols * rows);
+      const newCols = Math.ceil(window.innerWidth / CELL);
+      const newRows = Math.ceil(window.innerHeight / CELL);
+      const changed = newCols !== cols || newRows !== rows;
+      cols = newCols;
+      rows = newRows;
+      if (changed) {
+        grid = new Uint8Array(cols * rows);
+        next = new Uint8Array(cols * rows);
+        blocked = new Uint8Array(cols * rows);
+      }
       computeBlocked();
-      placeAll();
+      if (changed) placeAll();
       draw();
     };
 
@@ -167,6 +179,17 @@
       stop();
       resize();
       start();
+    });
+
+    W.__lifeAttach = (c: HTMLCanvasElement) => {
+      canvas = c;
+      ctx = c.getContext('2d')!;
+      resize();
+    };
+
+    document.addEventListener('astro:page-load', () => {
+      const el = document.getElementById('life-fixed') as HTMLCanvasElement | null;
+      if (el && el !== canvas) W.__lifeAttach?.(el);
     });
 
     resize();
