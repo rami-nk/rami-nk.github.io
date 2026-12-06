@@ -11,7 +11,7 @@ interface Props {
   description?: string;
 }
 
-const { title, description = 'Notes, code and small things.' } = Astro.props;
+const { title, description = '§Notes, $code and $fun.' } = Astro.props;
 const hasSidebar = Astro.slots.has('sidebar');
 const path = Astro.url.pathname;
 const links = [
