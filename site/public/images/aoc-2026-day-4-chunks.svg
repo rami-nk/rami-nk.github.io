@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  <rect width="640" height="320" rx="10" fill="#0a0d14"/>
+
+  <text x="24" y="34" font-size="16" fill="#e3e9f0">barcode b??????y, cut into chunks of 2</text>
+
+  <text x="195" y="60" font-size="13" text-anchor="middle" fill="#6b7689">col 0</text>
+  <text x="265" y="60" font-size="13" text-anchor="middle" fill="#6b7689">col 1</text>
+
+  <g fill="none" stroke="#1c2431">
+    <rect x="160" y="70" width="70" height="36"/>
+    <rect x="230" y="70" width="70" height="36"/>
+    <rect x="160" y="106" width="70" height="36"/>
+    <rect x="230" y="106" width="70" height="36"/>
+    <rect x="160" y="142" width="70" height="36"/>
+    <rect x="230" y="142" width="70" height="36"/>
+    <rect x="160" y="178" width="70" height="36"/>
+    <rect x="230" y="178" width="70" height="36"/>
+  </g>
+
+  <g font-size="14" fill="#6b7689">
+    <text x="40" y="94">chunk 1</text>
+    <text x="40" y="130">chunk 2</text>
+    <text x="40" y="166">chunk 3</text>
+    <text x="40" y="202">chunk 4</text>
+  </g>
+
+  <g font-size="20" font-weight="700" text-anchor="middle">
+    <text x="195" y="95" fill="#e3e9f0">b</text>
+    <text x="265" y="95" fill="#6b7689">?</text>
+    <text x="195" y="131" fill="#6b7689">?</text>
+    <text x="265" y="131" fill="#6b7689">?</text>
+    <text x="195" y="167" fill="#6b7689">?</text>
+    <text x="265" y="167" fill="#6b7689">?</text>
+    <text x="195" y="203" fill="#6b7689">?</text>
+    <text x="265" y="203" fill="#e3e9f0">y</text>
+  </g>
+
+  <rect x="160" y="226" width="70" height="36" fill="#9dffc9" fill-opacity="0.14" stroke="#1c2431"/>
+  <rect x="230" y="226" width="70" height="36" fill="#9dffc9" fill-opacity="0.14" stroke="#1c2431"/>
+  <text x="40" y="250" font-size="14" fill="#9dffc9">pattern</text>
+  <g font-size="20" font-weight="700" text-anchor="middle" fill="#9dffc9">
+    <text x="195" y="251">b</text>
+    <text x="265" y="251">y</text>
+  </g>
+
+  <text x="24" y="296" font-size="14" fill="#6b7689">each column has one letter, so the pattern is "by" and the cost is 2</text>
+</svg>

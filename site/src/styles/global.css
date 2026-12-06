@@ -273,7 +273,10 @@ a:focus-visible {
 }
 
 .categories li a {
-  display: block;
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  overflow-wrap: anywhere;
   padding: 0.25rem 0.5rem;
   margin-left: -0.5rem;
   border-radius: 4px;
@@ -290,7 +293,7 @@ a:focus-visible {
 .categories .count {
   color: var(--muted);
   font-size: 0.8rem;
-  margin-left: 0.25rem;
+  flex-shrink: 0;
 }
 
 .categories li a[aria-current='page'] .count {

@@ -1,0 +1,91 @@
+---
+title: "Advent of Code 2026, day 4: Perilous Pier"
+date: 2026-12-06
+category: advent-of-code-2026
+tags: ["advent-of-code", "java"]
+summary: Each barcode is a repeating pattern with some characters missing. Find the shortest repeat length.
+---
+
+import Callout from '../../components/Callout.astro';
+
+<Callout type="warning" title="Spoiler">
+
+This post shows my full solution, including the answers. If you want to work on day 4 yourself, come back afterwards.
+
+</Callout>
+
+## the problem
+
+The input is a list of barcodes, one per line. Some characters are missing and show up as `?`. Each barcode is supposed to be a pattern that repeats, so the job is to find the shortest repeat length that fits all of its known characters. Part 1 adds up that length for every barcode. Part 2 treats all the lines as one big barcode.
+
+## the idea
+
+If a pattern has length `len`, then every character at index `i` must match every other character at an index with the same remainder `i % len`. Those positions form a column, and a column is only valid if its known letters agree. A `?` matches anything.
+
+So for a given length:
+
+1. Cut the barcode into chunks of `len`. Pad the last chunk with `?`.
+2. Stack the chunks. Each column now holds all characters that must be equal.
+3. If every column agrees, `len` is the answer for this barcode.
+4. If not, try the next length.
+
+Here is `b??????y`, with length 2:
+
+![Four chunks of two characters stacked, giving column 0 = b and column 1 = y](/images/aoc-2026-day-4-chunks.svg)
+
+Length 1 fails, because the single column would have to hold both `b` and `y`. Length 2 works: column 0 only has `b` or `?`, column 1 only has `y` or `?`. The pattern is `by`, so the cost is 2.
+
+## examples
+
+The input looks like this. These are made-up lines in the same format, not the real input:
+
+```
+b??y?
+bgb?g
+??b?????
+```
+
+First one, `b??y?`, matches early:
+
+| length | chunks | result |
+| --- | --- | --- |
+| 1 | `b` `?` `?` `y` `?` | conflict: column 0 would need `b` and `y` |
+| 2 | `b?` `?y` `??` | ok, the pattern is `by`, cost 2 |
+
+The second one, `bgb?g`, does not match early and needs more searching:
+
+| length | chunks | column check | result |
+| --- | --- | --- | --- |
+| 1 | `b` `g` `b` `?` `g` | `b` and `g` in one column | conflict |
+| 2 | `bg` `b?` `g?` | column 0 has `b`, `b`, `g` | conflict |
+| 3 | `bgb` `?g?` | col 0: `b`, `?`; col 1: `g`, `g`; col 2: `b`, `?` | ok, the pattern is `bgb`, cost 3 |
+
+The loop only stops at length 3, since lengths 1 and 2 both fail.
+
+## the code
+
+The search is a plain loop over all lengths, from 1 up to the barcode length:
+
+```java
+for (int len = 1; len <= barcode.length(); len++) {
+    List<String> chunks = getSubsequences(barcode, len);
+    if (areSequencesMatching(chunks)) {
+        return len;
+    }
+}
+return barcode.length();
+```
+
+`getSubsequences` makes the chunks and pads the last one with `?`. `areSequencesMatching` checks every pair of chunks, character by character, and fails as soon as two known letters differ. If nothing fits, the fallback is the full barcode length, which always works.
+
+## what was hard
+
+The hard part was seeing the problem as a "shortest repeatable sequence". The barcode is a pattern with holes. Once I saw that, the rest was a search over lengths.
+
+Once the algorithm worked, part 2 was easy. I joined all barcodes into one string and ran the same function on it. No new logic was needed.
+
+## answers
+
+Part 1: **8142**. Part 2: **1799**.
+
+The full solution is in [`src/main/java/com/aoc26/day4/PerilousPier.java`](https://github.com/rami-nk/aoc26/blob/main/src/main/java/com/aoc26/day4/PerilousPier.java) in the [aoc26 repo](https://github.com/rami-nk/aoc26).
